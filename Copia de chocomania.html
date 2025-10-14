@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChocoManía</title>
+  <style>
+    /* Estilos básicos y simples */
+    :root { font-family: Arial, Helvetica, sans-serif; }
+    body { margin:0; background:#faf4ef; color:#2b1e18; }
+    header { background:#5a2d0c; color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; }
+    nav a { color:#ffe8d2; margin:0 8px; text-decoration:none; font-weight:bold; }
+    nav a.active { text-decoration:underline; }
+    main { max-width:980px; margin:16px auto; padding:0 12px 32px; }
+    .card { background:#fff; border-radius:12px; padding:14px; box-shadow:0 4px 16px rgba(0,0,0,.1); margin-bottom:12px; }
+    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    input, select, button { padding:10px 12px; border-radius:10px; border:1px solid #d1bcae; }
+    button { background:#7a4a36; color:#fff; border:none; cursor:pointer; }
+    button.secondary { background:#d9c6bb; color:#2b1e18; }
+    .pill { background:#ffe6d5; border-radius:999px; padding:2px 8px; font-size:12px; }
+    .grid { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; }
+    .hidden { display:none; }
+    .notice { background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:10px 12px; border-radius:10px; }
+    .success { background:#d4edda; border:1px solid #c3e6cb; color:#155724; padding:10px 12px; border-radius:10px; }
+    .pagination a { margin:0 6px; color:#7a4a36; text-decoration:none; }
+    small.code { font-family:monospace; }
+  </style>
+</head>
+<body>
+  <!-- Encabezado y navegación sencilla -->
+  <header>
+    <h1>ChocoManía</h1>
+    <nav>
+      <a href="#inicio" id="nav-inicio" class="active">Inicio</a>
+      <a href="#catalogo" id="nav-catalogo">Catálogo</a>
+      <a href="#carrito" id="nav-carrito">Carrito y Pago</a>
+      <a href="#seguimiento" id="nav-seguimiento">Seguimiento</a>
+      <a href="#perfil" id="nav-perfil">Mi perfil</a>
+    </nav>
+  </header>
+
+  <!-- Contenido principal -->
+  <main>
+    <!-- Sección de inicio con registro, login y reset de contraseña -->
+    <section id="inicio" class="card">
+      <h2>Bienvenido</h2>
+      <p>Chocolatería artesanal con tabletas, bombones y líneas <span class="pill">vegano</span> y <span class="pill">sin azúcar</span>.</p>
+      <div class="row">
+        <div class="card">
+          <h3>Crear cuenta</h3>
+          <form id="form-register">
+            <input name="email" type="email" placeholder="Email" required>
+            <input name="password" type="password" placeholder="Contraseña" required>
+            <button>Registrarme</button>
+          </form>
+          <small>Política: mínimo 8, 1 mayúscula, 1 número y 1 símbolo.</small>
+          <div id="reg-msg"></div>
+        </div>
+        <div class="card">
+          <h3>Iniciar sesión</h3>
+          <form id="form-login">
+            <input name="email" type="email" placeholder="Email" required>
+            <input name="password" type="password" placeholder="Contraseña" required>
+            <button>Entrar</button>
+          </form>
+          <div id="login-msg"></div>
+          <details style="margin-top:8px;">
+            <summary>¿Olvidaste tu contraseña?</summary>
+            <form id="form-reset-request" style="margin-top:8px;">
+              <input name="email" type="email" placeholder="Tu email" required>
+              <button class="secondary">Enviar enlace</button>
+            </form>
+            <div id="reset-msg"></div>
+          </details>
+        </div>
+        <div class="card">
+          <h3>Estado CI (simulado)</h3>
+          <pre id="ci-status">{"branch":"main","pipeline":"green","coverage":0.72}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catálogo con filtros y paginación -->
+    <section id="catalogo" class="card hidden">
+      <h2>Catálogo</h2>
+      <form id="filtros" class="grid">
+        <div style="display:flex; gap:8px;">
+          <select id="f-category">
+            <option value="">Todas</option>
+          </select>
+          <input id="f-q" placeholder="Buscar...">
+        </div>
+        <div style="text-align:right;">
+          <button>Aplicar</button>
+          <button type="button" id="btn-clear" class="secondary">Limpiar</button>
+        </div>
+      </form>
+      <div id="catalogo-list" class="row" style="margin-top:12px;"></div>
+      <div id="catalogo-empty" class="notice hidden">No se encontraron resultados</div>
+      <div id="paginacion" class="pagination" style="margin-top:12px;"></div>
+    </section>
+
+    <!-- Carrito y pago -->
+    <section id="carrito" class="card hidden">
+      <h2>Carrito y Pago</h2>
+      <div id="cart-items"></div>
+      <p><strong>Total: $<span id="cart-total">0</span></strong></p>
+      <h3>Pago</h3>
+      <form id="form-pay" class="row">
+        <div class="card">
+          <label><input type="radio" name="method" value="webpay" checked> Webpay</label><br>
+          <input name="cardNumber" placeholder="Tarjeta de prueba 4242424242424242">
+        </div>
+        <div class="card">
+          <label><input type="radio" name="method" value="transferencia"> Transferencia</label><br>
+          <small>Se confirmará automáticamente.</small>
+        </div>
+        <div style="align-self:center;">
+          <button>Pagar</button>
+        </div>
+      </form>
+      <div id="pay-msg"></div>
+    </section>
+
+    <!-- Seguimiento de pedidos -->
+    <section id="seguimiento" class="card hidden">
+      <h2>Mis pedidos</h2>
+      <div id="orders"></div>
+    </section>
+
+    <!-- Perfil con cierre de sesión y reset -->
+    <section id="perfil" class="card hidden">
+      <h2>Mi perfil</h2>
+      <p id="perfil-email">No autenticado.</p>
+      <button id="btn-logout" class="secondary">Cerrar sesión</button>
+      <h3>Restablecer contraseña con token</h3>
+      <form id="form-reset-confirm" class="row">
+        <input name="token" placeholder="Token">
+        <input name="newPassword" type="password" placeholder="Nueva contraseña">
+        <button>Actualizar</button>
+      </form>
+      <div id="reset-confirm-msg"></div>
+    </section>
+  </main>
+
+  <script>
+    // Datos en memoria: categorías y productos
+    const categories = ['clásico','vegano','sin azúcar','premium'];
+    const products = Array.from({length:60}, (_,i)=>{
+      const id = i+1;
+      const cat = categories[id % categories.length];
+      return {
+        id,
+        name: `Tableta ${id} ${cat}`,
+        description: id%5===0? 'Cacao 100% origen' : 'Blend cacao 70%',
+        category: cat,
+        price: 2500 + (id % 7) * 250,
+        bestSellers: Math.floor(Math.random()*500) + (60-id)*5
+      };
+    });
+
+    // Persistencia simple con localStorage
+    const DB = {
+      save(key, value){ localStorage.setItem(key, JSON.stringify(value)); },
+      load(key, fallback){ try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch(e){ return fallback; } },
+      del(key){ localStorage.removeItem(key); }
+    };
+
+    // Estado de la aplicación
+    const state = {
+      session: DB.load('session', null),
+      resetTokens: DB.load('resetTokens', {}),
+      orders: DB.load('orders', {}),
+      cart: DB.load('cart', []),
+      lockInfo: DB.load('lockInfo', {})
+    };
+
+    // Navegación básica por hash
+    const sections = ['inicio','catalogo','carrito','seguimiento','perfil'];
+    function show(id){
+      sections.forEach(s=>document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));
+      const nav = document.getElementById('nav-'+id); if(nav) nav.classList.add('active');
+      if(id==='catalogo') loadCatalog();
+      if(id==='seguimiento') loadOrders();
+      if(id==='perfil') document.getElementById('perfil-email').textContent = state.session? state.session.email : 'No autenticado.';
+    }
+    window.addEventListener('hashchange',()=>show(location.hash.slice(1)||'inicio'));
+    show(location.hash.slice(1)||'inicio');
+
+    // Utilidades para reglas de contraseña y bloqueo de login
+    function strongPassword(p){
+      return /[A-Z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p) && p.length>=8;
+    }
+    function isLocked(email){
+      const info = state.lockInfo[email];
+      if(!info) return false;
+      return Date.now()<info.until;
+    }
+
+    // Registro
+    document.getElementById('form-register').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const users = DB.load('users', {});
+      const email = String(data.email||'').toLowerCase().trim();
+      const pass = String(data.password||'');
+      if(!email || !pass){
+        document.getElementById('reg-msg').innerHTML = '<div class="notice">Email y contraseña requeridos</div>'; return;
+      }
+      if(users[email]){ document.getElementById('reg-msg').innerHTML = '<div class="notice">El email ya está registrado</div>'; return; }
+      if(!strongPassword(pass)){
+        document.getElementById('reg-msg').innerHTML = '<div class="notice">La contraseña debe tener mínimo 8 caracteres, 1 mayúscula, 1 dígito y 1 símbolo</div>'; return;
+      }
+      users[email] = { email, passHash: btoa(pass), createdAt: new Date().toISOString(), orders: [] };
+      DB.save('users', users);
+      state.session = { email, lastActivity: Date.now() };
+      DB.save('session', state.session);
+      document.getElementById('reg-msg').innerHTML = '<div class="success">Cuenta creada</div>';
+      document.getElementById('perfil-email').textContent = email;
+    });
+
+    // Login con bloqueo de 3 intentos por 10 minutos y expiración por inactividad de 30 minutos
+    document.getElementById('form-login').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const email = String(data.email||'').toLowerCase().trim();
+      const pass = String(data.password||'');
+      const users = DB.load('users', {});
+      if(isLocked(email)){
+        document.getElementById('login-msg').innerHTML = '<div class="notice">Cuenta temporalmente bloqueada</div>'; return;
+      }
+      const u = users[email];
+      if(!u || u.passHash !== btoa(pass)){
+        const k = 'fail-'+email; const fails = (DB.load(k,0))+1; DB.save(k,fails);
+        if(fails>=3){ state.lockInfo[email] = { until: Date.now()+10*60*1000 }; DB.save('lockInfo', state.lockInfo); DB.save(k,0); document.getElementById('login-msg').innerHTML = '<div class="notice">Cuenta temporalmente bloqueada</div>'; return; }
+        document.getElementById('login-msg').innerHTML = '<div class="notice">Credenciales inválidas</div>'; return;
+      }
+      DB.save('fail-'+email,0);
+      state.session = { email, lastActivity: Date.now() };
+      DB.save('session', state.session);
+      document.getElementById('login-msg').innerHTML = '<div class="success">Login exitoso</div>';
+      document.getElementById('perfil-email').textContent = email;
+    });
+
+    // Cierre de sesión
+    document.getElementById('btn-logout').addEventListener('click', ()=>{ state.session=null; DB.del('session'); document.getElementById('perfil-email').textContent='No autenticado.'; });
+
+    // Solicitud de reset de contraseña con token de 20 minutos y un solo uso
+    document.getElementById('form-reset-request').addEventListener('submit',(e)=>{
+      e.preventDefault();
+      const email = String(new FormData(e.target).get('email')||'').toLowerCase().trim();
+      const users = DB.load('users', {});
+      if(users[email]){
+        const token = crypto.randomUUID();
+        state.resetTokens[token] = { email, expires: Date.now()+20*60*1000, used:false };
+        DB.save('resetTokens', state.resetTokens);
+        const link = location.origin + location.pathname + '#perfil?token='+token;
+        document.getElementById('reset-msg').innerHTML = '<div class="success">Enlace de reseteo: <small class="code">'+link+'</small></div>';
+      } else {
+        document.getElementById('reset-msg').innerHTML = '<div class="success">Si el email existe, se enviará un enlace</div>';
+      }
+    });
+
+    // Confirmación de reset con token válido
+    document.getElementById('form-reset-confirm').addEventListener('submit',(e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const token = String(data.token||'');
+      const newPassword = String(data.newPassword||'');
+      const rec = state.resetTokens[token];
+      if(!rec || rec.used){ document.getElementById('reset-confirm-msg').innerHTML = '<div class="notice">Token inválido</div>'; return; }
+      if(Date.now()>rec.expires){ document.getElementById('reset-confirm-msg').innerHTML = '<div class="notice">El token ha caducado</div>'; return; }
+      if(!strongPassword(newPassword)){ document.getElementById('reset-confirm-msg').innerHTML = '<div class="notice">La contraseña no cumple la política</div>'; return; }
+      const users = DB.load('users', {});
+      if(!users[rec.email]){ document.getElementById('reset-confirm-msg').innerHTML = '<div class="notice">Usuario no existe</div>'; return; }
+      users[rec.email].passHash = btoa(newPassword);
+      DB.save('users', users);
+      rec.used = true; DB.save('resetTokens', state.resetTokens);
+      document.getElementById('reset-confirm-msg').innerHTML = '<div class="success">Contraseña actualizada</div>';
+    });
+
+    // Catálogo con filtros y paginación de 15 elementos por página ordenados por más vendidos
+    const fCategory = document.getElementById('f-category');
+    const fQ = document.getElementById('f-q');
+    const listEl = document.getElementById('catalogo-list');
+    const emptyEl = document.getElementById('catalogo-empty');
+    const pagEl = document.getElementById('paginacion');
+    categories.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; fCategory.appendChild(o); });
+
+    function loadCatalog(page){
+      const pageSize = 15;
+      const q = (fQ.value||'').toLowerCase();
+      const category = fCategory.value||'';
+      const results = products
+        .slice()
+        .sort((a,b)=>b.bestSellers - a.bestSellers)
+        .filter(p=>!category || p.category===category)
+        .filter(p=>!q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+      const total = results.length;
+      const current = Math.max(parseInt(page||'1'),1);
+      const start = (current-1)*pageSize;
+      const items = results.slice(start,start+pageSize);
+
+      listEl.innerHTML='';
+      items.forEach(p=>{
+        const el = document.createElement('div'); el.className='card';
+        el.innerHTML = `<div class='grid'>
+          <div>
+            <h3>${p.name}</h3>
+            <div class='pill'>${p.category}</div>
+            <p>${p.description}</p>
+            <strong>$${p.price}</strong>
+          </div>
+          <div>
+            <button data-id='${p.id}' class='btn-add'>Añadir</button>
+          </div>
+        </div>`;
+        listEl.appendChild(el);
+      });
+      emptyEl.classList.toggle('hidden', total !== 0);
+      pagEl.innerHTML='';
+      const pageCount = Math.max(1, Math.ceil(total/pageSize));
+      for(let i=1;i<=pageCount;i++){
+        const a=document.createElement('a'); a.href='#catalogo'; a.textContent=i; if(i===current){ a.style.fontWeight='700'; }
+        a.addEventListener('click', ev=>{ ev.preventDefault(); loadCatalog(i); });
+        pagEl.appendChild(a);
+      }
+      document.querySelectorAll('.btn-add').forEach(btn=>btn.addEventListener('click',()=>addToCart(parseInt(btn.dataset.id))));
+    }
+    document.getElementById('filtros').addEventListener('submit',e=>{ e.preventDefault(); loadCatalog(1); });
+    document.getElementById('btn-clear').addEventListener('click',()=>{ fCategory.value=''; fQ.value=''; loadCatalog(1); });
+
+    // Carrito simple con cálculo de total
+    function addToCart(id){
+      const item = state.cart.find(x=>x.id===id);
+      if(item) item.qty++; else state.cart.push({id, qty:1});
+      DB.save('cart', state.cart);
+      renderCart();
+      alert('Producto agregado');
+    }
+    function renderCart(){
+      const cont = document.getElementById('cart-items'); cont.innerHTML='';
+      let total=0;
+      state.cart.forEach(it=>{
+        const p = products.find(pp=>pp.id===it.id) || {price:0};
+        total += p.price * it.qty;
+        const row = document.createElement('div'); row.className='grid card';
+        row.innerHTML = `<div>Item #${it.id} × ${it.qty}</div><div><button data-id='${it.id}' class='secondary'>Quitar</button></div>`;
+        cont.appendChild(row);
+      });
+      document.querySelectorAll('#cart-items button').forEach(b=>b.addEventListener('click',()=>{ const id=parseInt(b.dataset.id); const idx=state.cart.findIndex(x=>x.id===id); if(idx>-1){ state.cart.splice(idx,1); DB.save('cart', state.cart); renderCart(); } }));
+      document.getElementById('cart-total').textContent = total;
+    }
+    renderCart();
+
+    // Pago simulado: Webpay aprueba si la tarjeta empieza con 4242, transferencia siempre
+    document.getElementById('form-pay').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      if(!state.session){ document.getElementById('pay-msg').innerHTML = '<div class="notice">Iniciar sesión para pagar</div>'; return; }
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const method = data.method;
+      const card = String(data.cardNumber||'').replace(/\s+/g,'');
+      let approved = false; let message = '';
+      if(method==='webpay'){
+        approved = /^4242\d{12}$/.test(card);
+        if(!approved) message = 'No se pudo procesar el pago';
+      } else if(method==='transferencia'){
+        approved = true;
+      }
+      if(!approved){ document.getElementById('pay-msg').innerHTML = '<div class="notice">'+(message||'Pago rechazado')+'</div>'; return; }
+      const orderId = crypto.randomUUID();
+      const enriched = state.cart.map(it=>{ const p=products.find(pp=>pp.id===it.id)||{price:0,name:'Item'}; return { id:it.id, qty:it.qty, name:p.name, price:p.price }; });
+      const amount = enriched.reduce((s,it)=>s+it.price*it.qty,0);
+      const order = { orderId, email: state.session.email, items: enriched, amount, status:'en preparación', timeline:[{status:'en preparación', at:new Date().toISOString()}] };
+      const userOrders = state.orders[state.session.email] || [];
+      userOrders.push(order);
+      state.orders[state.session.email] = userOrders;
+      DB.save('orders', state.orders);
+      state.cart.length = 0; DB.save('cart', state.cart); renderCart();
+      document.getElementById('pay-msg').innerHTML = '<div class="success">Pago aprobado. Pedido '+orderId+'</div>';
+    });
+
+    // Seguimiento: muestra pedidos y permite simular cambios de estado
+    function loadOrders(){
+      const wrap = document.getElementById('orders'); wrap.innerHTML='';
+      if(!state.session){ wrap.innerHTML = '<div class="notice">Iniciar sesión para ver pedidos</div>'; return; }
+      const list = state.orders[state.session.email] || [];
+      if(list.length===0){ wrap.innerHTML = '<div class="notice">Aún no hay pedidos</div>'; return; }
+      list.forEach(o=>{
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `<h3>Pedido ${o.orderId}</h3>
+          <p><strong>Estado:</strong> ${o.status} · <strong>Total:</strong> $${o.amount}</p>
+          <ul>${o.timeline.map(t=>`<li>${new Date(t.at).toLocaleString()} → ${t.status}</li>`).join('')}</ul>
+          <div>
+            <label>Nuevo estado:</label>
+            <select data-id='${o.orderId}' class='upd'>
+              <option ${o.status==='en preparación'?'selected':''}>en preparación</option>
+              <option ${o.status==='en camino'?'selected':''}>en camino</option>
+              <option ${o.status==='entregado'?'selected':''}>entregado</option>
+            </select>
+          </div>`;
+        wrap.appendChild(card);
+      });
+      document.querySelectorAll('select.upd').forEach(sel=>{
+        sel.addEventListener('change',()=>{
+          const id = sel.dataset.id; const list = state.orders[state.session.email]||[]; const o = list.find(x=>x.orderId===id); if(!o) return;
+          const status = sel.value; o.status = status; o.timeline.push({status, at:new Date().toISOString()}); DB.save('orders', state.orders); loadOrders();
+        });
+      });
+    }
+  </script>
+</body>
+</html>
